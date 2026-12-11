@@ -1,1 +1,1 @@
-{"repository":{},"environments":{"production":{"DEPLOY_ENABLED":"false"}}}
+{"repository":[],"environments":{"production":["DEPLOY_ENABLED"]}}

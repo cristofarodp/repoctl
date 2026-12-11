@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repoctl"
-version = "0.2.0"
+version = "0.3.0"
 description = "Provision personal and organization GitHub repositories from templates"
 readme = "README.md"
 requires-python = ">=3.12"

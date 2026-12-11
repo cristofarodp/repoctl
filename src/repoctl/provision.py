@@ -1,14 +1,11 @@
 """Create or configure repositories with Actions suspended."""
 import sys
-from dotenv import dotenv_values
 from .github import api, run, create_repository
-from .config import scopes, differences
+from .config import input_values, differences
 from .state import apply, snapshot
 
 def provision(cmd, repo, owner, base, root, cfg, secrets):
-    values=dotenv_values(secrets,interpolate=False) if secrets else {}
-    missing={n for _,ns in scopes(cfg,'secrets') for n in ns if not values.get(n)}
-    if missing: raise ValueError('Missing secrets: '+', '.join(sorted(missing)))
+    values=input_values(cfg,secrets)
     content=root/'repository'
     if cmd=='create':
         if not content.is_dir() or not any(x.is_file() for x in content.rglob('*')): raise ValueError('Repository content is empty')
@@ -23,7 +20,7 @@ def provision(cmd, repo, owner, base, root, cfg, secrets):
             run('git','-c','credential.helper=','-c','credential.helper=!gh auth git-credential','push','https://github.com/'+repo+'.git','main',cwd=content)
             api(base,'PATCH',{'default_branch':'main'})
         apply(base,repo,cfg,values)
-        diff=differences(cfg,snapshot(base))
+        diff=differences(cfg,snapshot(base),values)
         if diff: raise RuntimeError('Verification differences: '+', '.join(diff))
         api(base+'/actions/permissions','PUT',{'enabled':True if cmd=='create' else was_enabled})
     except Exception:

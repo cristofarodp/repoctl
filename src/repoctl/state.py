@@ -47,7 +47,7 @@ def apply(base,repo,cfg,values):
             for n in items:
                 args=['gh','variable' if kind=='variables' else 'secret','set',n,'--repo',repo]
                 if env is not None: args+=['--env',env]
-                val=items[n] if kind=='variables' else values[n]
+                val=values[n]
                 # Never pass values as process arguments or print subprocess errors for secret operations.
                 try: run(*args,data=val.encode())
                 except RuntimeError: raise RuntimeError(f'Failed setting {kind} {env or "repository"}/{n}') from None

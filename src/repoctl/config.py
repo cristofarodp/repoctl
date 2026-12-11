@@ -27,14 +27,13 @@ def load(root):
         if set(obj)-{'repository','environments'}: raise ValueError('Unknown scope in '+kind)
         if set(obj.get('environments',{}))-set(cfg['environments']): raise ValueError('Undefined environment in '+kind)
         for _, values in scopes(cfg,kind):
-            if kind=='variables' and (not isinstance(values,dict) or not all(isinstance(v,str) for v in values.values())): raise ValueError('Variables must map names to strings')
-            if kind=='secrets' and not isinstance(values,list): raise ValueError('Secrets must be a list of names')
+            if not isinstance(values,list): raise ValueError(kind+' must be a list of names (move values to the dotenv file)')
             if any(not isinstance(n,str) or not re.fullmatch(r'[A-Z_][A-Z0-9_]*',n) for n in values): raise ValueError('Invalid variable or secret name')
     return cfg
 
 
 def scopes(cfg,kind):
-    obj=cfg[kind]; yield None,obj.get('repository',[] if kind=='secrets' else {})
+    obj=cfg[kind]; yield None,obj.get('repository',[])
     yield from obj.get('environments',{}).items()
 
 
@@ -44,7 +43,7 @@ def canonical(x):
     return x
 
 
-def differences(cfg,live):
+def differences(cfg,live,values=None):
     out=[]
     for k,v in cfg['repository'].items():
         if live['repository'].get(k)!=v: out.append('repository: '+k)
@@ -54,8 +53,21 @@ def differences(cfg,live):
         for n,v in desired.items():
             if canonical(v)!=canonical(actual.get(n)): out.append(kind+': '+n)
     for kind in ('variables','secrets'):
-        for env,values in scopes(cfg,kind):
+        for env,names in scopes(cfg,kind):
             actual=live[kind]['repository'] if env is None else live[kind]['environments'].get(env,{} if kind=='variables' else [])
-            for n in values:
-                if n not in actual or (kind=='variables' and actual[n]!=values[n]): out.append(f'{kind}: {env or "repository"}/{n}')
+            for n in names:
+                if n not in actual or (kind=='variables' and values is not None and actual[n]!=values[n]): out.append(f'{kind}: {env or "repository"}/{n}')
     return out
+
+
+def input_values(cfg, path, *, require_secrets=True):
+    """Read explicit dotenv values without interpolation or process environment fallback."""
+    from dotenv import dotenv_values
+    if path is not None and not path.is_file():
+        raise ValueError('Dotenv file not found: '+str(path))
+    values=dotenv_values(path,interpolate=False) if path is not None else {}
+    for kind in ('variables','secrets') if require_secrets else ('variables',):
+        missing={n for _,names in scopes(cfg,kind) for n in names
+                 if values.get(n) is None or (kind=='secrets' and not values[n])}
+        if missing: raise ValueError('Missing '+kind+': '+', '.join(sorted(missing)))
+    return values

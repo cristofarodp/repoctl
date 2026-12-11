@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path as P
 from .github import api, resolve_repo
 from .templates import template_source
-from .config import load, differences
+from .config import load, differences, input_values
 from .state import snapshot
 from .exporter import export_repository
 from .provision import provision
@@ -18,7 +18,7 @@ def main():
             s.add_argument('--output',required=True,type=P)
             s.add_argument('--format',choices=('tarball','directory'),default='tarball',help='Output format (default: tarball)')
         else: s.add_argument('--template',required=True,help='Local archive or OWNER/REPO[@REF]:DIRECTORY')
-        if cmd in ('create','apply'): s.add_argument('--secrets',type=P)
+        if cmd != 'export': s.add_argument('--env-file','--secrets',dest='secrets',type=P,help='Dotenv file containing variable and secret values')
     a=p.parse_args(); owner=api('user')['login']; repo=resolve_repo(a.repo,owner)
     base='repos/'+repo
     with tempfile.TemporaryDirectory() as tmp:
@@ -28,8 +28,9 @@ def main():
         root = template_source(a.template, root)
         cfg = load(root)
         if a.cmd in ('plan', 'verify'):
-            diff = differences(cfg, snapshot(base))
-            print('\n'.join(diff) if diff else 'Managed configuration matches (secret names only).')
+            values = input_values(cfg, a.secrets, require_secrets=False) if a.secrets is not None else None
+            diff = differences(cfg, snapshot(base), values)
+            print('\n'.join(diff) if diff else ('Managed configuration matches (secret names only).' if values is not None else 'Managed configuration matches (variable and secret names only).'))
             return int(a.cmd == 'verify' and bool(diff))
         return provision(a.cmd, repo, owner, base, root, cfg, a.secrets)
 

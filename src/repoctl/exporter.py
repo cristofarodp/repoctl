@@ -7,7 +7,10 @@ from .templates import export_output
 
 def export_repository(base, root, output, fmt):
     if output.exists() or output.is_symlink(): raise ValueError('Output already exists: '+str(output))
-    cfg=snapshot(base); write(root/'manifest.json',{'schema_version':1})
+    cfg=snapshot(base)
+    variables=cfg['variables']
+    cfg['variables']={'repository':sorted(variables['repository']), 'environments':{env:sorted(items) for env,items in variables['environments'].items()}}
+    write(root/'manifest.json',{'schema_version':1})
     (root/'config'/'rulesets').mkdir(parents=True)
     for k in ('repository','environments','variables','secrets'): write(root/'config'/f'{k}.json',cfg[k])
     for i,r in enumerate(cfg['rulesets']): write(root/'config'/'rulesets'/f'{i:03}.json',r)
