@@ -1,0 +1,14 @@
+{
+  "production": {
+    "deployment_branch_policy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    },
+    "policies": [
+      {
+        "name": "v*",
+        "type": "tag"
+      }
+    ]
+  }
+}

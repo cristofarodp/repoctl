@@ -1,0 +1,12 @@
+name: Deploy
+on:
+  push:
+    tags: ['v*']
+jobs:
+  deploy:
+    if: github.ref_type == 'tag'
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - if: vars.DEPLOY_ENABLED == 'true'
+        run: echo 'Deployment placeholder; no deployment performed'
